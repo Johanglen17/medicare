@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1026891848302",
+    "project_id": "internship26-df06f",
+    "storage_bucket": "internship26-df06f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026891848302:android:3adec269cdba43750de47f",
+        "android_client_info": {
+          "package_name": "com.example.internship_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnObq0T2p-Bq0vRkxTjXFZ0Z2OOlWF42o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
