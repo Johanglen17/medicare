@@ -1,0 +1,57 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      // Admins can read/list everyone (dashboard, tables, analytics).
+      // A caretaker can only read their own document (used by the Flutter app).
+      allow read: if isAdmin() || request.auth.uid == userId;
+
+      // Caretaker docs are created/deleted only via the server-side Admin SDK
+      // (app/api/users routes), which bypasses these rules entirely.
+      // From the client: nobody can create or delete user docs directly.
+      allow create, delete: if false;
+
+      // A caretaker may update ONLY their own analytics-related fields
+      // (mediaTotals written by the Flutter playback tracker) plus the legacy
+      // watchTimeSeconds / lastWatched fields. Admins may update any field.
+      allow update: if isAdmin() ||
+        (request.auth.uid == userId &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['watchTimeSeconds', 'lastWatched', 'mediaTotals']));
+    }
+
+    // Collection-group queries require an explicit recursive read rule.
+    match /{path=**}/playbackSessions/{sessionId} {
+      allow read: if isAdmin();
+    }
+
+    // Playback session checkpoints written by the Flutter tracker.
+    // Caretakers create/update only their own sessions; admins read all.
+    match /users/{userId}/playbackSessions/{sessionId} {
+      allow read: if isAdmin() || request.auth.uid == userId;
+      allow create, update: if request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Per-media analytics aggregates written by the Flutter tracker.
+    // Caretakers create/update only their own media docs; admins read all.
+    match /users/{userId}/mediaAnalytics/{mediaDoc} {
+      allow read: if isAdmin() || request.auth.uid == userId;
+      allow create, update: if request.auth.uid == userId;
+      allow delete: if false;
+    }
+  }
+}
+
